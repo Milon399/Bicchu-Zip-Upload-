@@ -1,0 +1,14 @@
+{
+  "name": "বিচ্ছু ZIP Upload",
+  "short_name": "বিচ্ছু ZIP",
+  "description": "ফোন থেকে ZIP, ফাইল আর repo manage করুন নিজের GitHub-এ। Author 𝕸𝖎𝖑𝖔𝖓, BD BOT TEAM।",
+  "lang": "bn",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#04081a",
+  "theme_color": "#04081a",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

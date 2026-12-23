@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04081a">
+<meta name="description" content="বিচ্ছু ZIP Upload — ফোন থেকে ZIP, ফাইল আর repo manage করুন নিজের GitHub-এ। Author 𝕸𝖎𝖑𝖔𝖓, BD BOT TEAM।">
+<title>🦂 বিচ্ছু ZIP Upload</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="assets/style.css?v=3">
+</head>
+<body>
+<canvas id="code-rain" aria-hidden="true"></canvas>
+<header class="topbar">
+  <div class="brand"><span class="brand-icon" aria-hidden="true">🦂</span>
+    <div><strong>বিচ্ছু ZIP Upload</strong><small>BICCHU ZIP UPLOAD · BD BOT TEAM</small></div>
+  </div>
+  <div id="user-box" class="user-box hidden">
+    <img id="user-avatar" alt="" width="34" height="34">
+    <span id="user-name"></span>
+    <button id="logout-btn" class="btn ghost small" type="button">Logout</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="login-view" class="card hero">
+    <div class="hero-ring" aria-hidden="true"><span>🦂</span></div>
+    <h1>ZIP বেছে সরাসরি GitHub-এ তুলুন</h1>
+    <p class="typing" id="typing-line" aria-hidden="true"></p>
+    <p class="muted">ফোন থেকে bot-এর code ZIP করে নিজের repo-তে তুলুন, ফাইল edit করুন, branch আর history দেখুন — computer বা git command লাগবে না। Token শুধু GitHub-এ যায়, অন্য কারো server-এ নয়।</p>
+    <label class="field"><span>GitHub Token</span>
+      <input id="token-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_... / github_pat_...">
+    </label>
+    <button id="login-btn" class="btn primary big" type="button">🔐 Login করুন</button>
+    <p id="login-error" class="msg err hidden" role="alert"></p>
+    <details class="help">
+      <summary>Token কিভাবে বানাব?</summary>
+      <ol>
+        <li>GitHub-এ login করে <strong>Settings → Developer settings → Personal access tokens</strong>-এ যান।</li>
+        <li>নতুন token বানান, <strong>repo</strong> permission দিন (workflow ফাইল তুলতে চাইলে <strong>workflow</strong>-ও দিন)।</li>
+        <li>Token copy করে উপরে বসান। একবার বসালেই এই browser-এ save থাকবে।</li>
+      </ol>
+      <p class="warn">⚠️ Token কাউকে দেবেন না, chat/comment-এ লিখবেন না।</p>
+    </details>
+  </section>
+
+  <section id="app-view" class="hidden">
+    <p id="offline-banner" class="msg err hidden">📴 Offline — আগের save করা repo list দেখাচ্ছি। Internet ফিরলে 🔄 চাপুন।</p>
+
+    <div class="card">
+      <h2>📊 Dashboard</h2>
+      <div id="stats" class="stats"></div>
+      <div id="lang-filter" class="chips" aria-label="Language filter"></div>
+    </div>
+
+    <div class="card">
+      <h2>📁 আপনার Repo</h2>
+      <div class="row">
+        <input id="repo-search" type="search" placeholder="🔎 Repo খুঁজুন..." aria-label="Repo খুঁজুন">
+        <select id="repo-sort" aria-label="Repo সাজান">
+          <option value="updated">সাম্প্রতিক</option>
+          <option value="name">নাম</option>
+          <option value="stars">Star</option>
+        </select>
+        <button id="refresh-btn" class="btn ghost" type="button" aria-label="Refresh">🔄</button>
+      </div>
+      <div id="repo-list" class="repo-list"><p class="muted">⏳ Repo আনা হচ্ছে...</p></div>
+      <details class="help">
+        <summary>➕ নতুন Repo বানান</summary>
+        <label class="field"><span>Repo-র নাম</span>
+          <input id="new-repo-name" type="text" autocapitalize="off" spellcheck="false" placeholder="যেমন: my-bot">
+        </label>
+        <label class="check"><input id="new-repo-private" type="checkbox" checked> Private রাখুন (শুধু আপনি দেখবেন)</label>
+        <button id="create-repo-btn" class="btn primary" type="button">Repo বানান</button>
+        <p id="create-repo-msg" class="msg hidden"></p>
+      </details>
+    </div>
+
+    <div id="workspace" class="card hidden">
+      <h2 id="workspace-title">Repo</h2>
+      <p class="muted small" id="workspace-meta"></p>
+      <label class="field"><span>Branch</span><select id="branch-select"></select></label>
+      <nav class="tabs" aria-label="Repo কাজ">
+        <button type="button" data-tab="upload" class="tab active">📦 Upload</button>
+        <button type="button" data-tab="files" class="tab">📁 ফাইল</button>
+        <button type="button" data-tab="history" class="tab">🕘 History</button>
+        <button type="button" data-tab="branches" class="tab">🌿 Branch</button>
+        <button type="button" data-tab="more" class="tab">⚙️ আরও</button>
+      </nav>
+
+      <div id="tab-upload" class="tab-pane">
+        <label class="field"><span>ZIP ফাইল বেছে নিন</span>
+          <input id="zip-file" type="file" accept=".zip,application/zip">
+        </label>
+        <label class="field"><span>অথবা ফাইল / ছবি বেছে নিন (একসাথে অনেক)</span>
+          <input id="plain-files" type="file" multiple>
+        </label>
+        <label class="field"><span>অথবা পুরো folder বেছে নিন</span>
+          <input id="folder-files" type="file" webkitdirectory directory multiple>
+        </label>
+        <label class="field"><span>কোন folder-এ উঠবে (খালি = root)</span>
+          <input id="upload-folder" type="text" autocapitalize="off" spellcheck="false" placeholder="যেমন: src">
+        </label>
+        <label class="check"><input id="zip-flatten" type="checkbox" checked> উপরের folder বাদ দিয়ে ভিতরের ফাইল তুলুন</label>
+        <label class="check warn-check"><input id="zip-include-sensitive" type="checkbox"> ⚠️ config/cookie জাতীয় ফাইলও তুলুন (সাধারণত বাদ থাকে)</label>
+        <label class="field"><span>Commit message</span>
+          <input id="zip-message" type="text" value="Update code via Bicchu ZIP Upload 📦">
+        </label>
+        <div id="zip-preview" class="preview">আগে ZIP / ফাইল / folder বেছে নিন — কয়টা ফাইল উঠবে, কয়টা বাদ যাবে এখানে দেখাবে। একই ফাইল repo-তে থাকলে সেটা skip হবে।</div>
+        <div id="zip-progress-wrap" class="hidden">
+          <div class="progress"><div id="zip-progress-bar"></div></div>
+          <p id="zip-progress-text" class="muted small"></p>
+        </div>
+        <p id="zip-status" class="msg hidden" role="alert"></p>
+        <div class="row">
+          <button id="zip-upload-btn" class="btn primary big" type="button" disabled>📦 Upload করুন</button>
+          <button id="zip-cancel-btn" class="btn danger hidden" type="button">⏹ থামান</button>
+        </div>
+        <p class="muted small">একই নামের ফাইল বদলে যাবে, বাকি ফাইল মুছবে না। সব একটাই commit-এ উঠবে — মাঝপথে fail/cancel হলে আবার চেষ্টা করা যাবে, অর্ধেক commit হবে না।</p>
+      </div>
+
+      <div id="tab-files" class="tab-pane hidden">
+        <div class="row wrap-row">
+          <button id="file-up-btn" class="btn ghost small" type="button">⬆ উপরে</button>
+          <strong id="file-path" class="path-label">/</strong>
+          <button id="file-refresh-btn" class="btn ghost small" type="button">🔄</button>
+        </div>
+        <p id="file-status" class="msg hidden"></p>
+        <div id="file-list" class="file-list"><p class="muted">Repo বাছলে ফাইল আসবে।</p></div>
+        <div class="row wrap-row">
+          <button id="delete-selected-btn" class="btn danger small" type="button" disabled>🗑 বাছাই করা মুছুন</button>
+        </div>
+        <details class="help">
+          <summary>➕ নতুন ফাইল / folder</summary>
+          <label class="field"><span>ফাইলের path</span>
+            <input id="new-file-path" type="text" autocapitalize="off" spellcheck="false" placeholder="যেমন: commands/hello.js">
+          </label>
+          <label class="field"><span>লেখা</span>
+            <textarea id="new-file-content" rows="6" spellcheck="false" placeholder="ফাইলের ভিতরে যা থাকবে"></textarea>
+          </label>
+          <div class="row wrap-row">
+            <button id="create-file-btn" class="btn primary small" type="button">ফাইল বানান</button>
+            <button id="create-folder-btn" class="btn ghost small" type="button">Folder বানান (.gitkeep)</button>
+          </div>
+        </details>
+        <div id="editor" class="editor hidden">
+          <h3 id="editor-title">ফাইল</h3>
+          <img id="editor-image" class="preview-image hidden" alt="ছবি preview">
+          <div id="image-tools" class="row wrap-row hidden">
+            <button id="img-rotate-btn" class="btn ghost small" type="button">↻ ঘোরান</button>
+            <button id="img-crop-btn" class="btn ghost small" type="button">✂ মাঝখান square crop</button>
+            <button id="img-save-btn" class="btn primary small" type="button">ছবি save করুন</button>
+          </div>
+          <label class="field"><span>লেখা edit করুন</span>
+            <textarea id="editor-content" rows="14" spellcheck="false"></textarea>
+          </label>
+          <label class="field"><span>Commit message</span>
+            <input id="editor-message" type="text" value="Edit file via Bicchu ZIP Upload 🦂">
+          </label>
+          <div class="row wrap-row">
+            <button id="editor-save-btn" class="btn primary small" type="button">💾 Save করুন</button>
+            <button id="editor-close-btn" class="btn ghost small" type="button">বন্ধ করুন</button>
+          </div>
+          <p id="editor-status" class="msg hidden"></p>
+        </div>
+      </div>
+
+      <div id="tab-history" class="tab-pane hidden">
+        <button id="history-refresh-btn" class="btn ghost small" type="button">🔄 History আনুন</button>
+        <p id="history-status" class="msg hidden"></p>
+        <div id="commit-list" class="file-list"></div>
+        <div id="commit-detail"></div>
+      </div>
+
+      <div id="tab-branches" class="tab-pane hidden">
+        <div id="branch-list" class="file-list"></div>
+        <label class="field"><span>নতুন branch-এর নাম (বর্তমান branch থেকে)</span>
+          <input id="new-branch-name" type="text" autocapitalize="off" spellcheck="false" placeholder="যেমন: fix-login">
+        </label>
+        <button id="create-branch-btn" class="btn primary small" type="button">🌿 Branch বানান</button>
+        <label class="field"><span>কোন branch বর্তমান branch-এ merge করবেন?</span>
+          <select id="merge-branch-select"></select>
+        </label>
+        <button id="merge-branch-btn" class="btn ghost small" type="button">🔀 Merge করুন</button>
+        <p id="branch-status" class="msg hidden"></p>
+      </div>
+
+      <div id="tab-more" class="tab-pane hidden">
+        <div class="row wrap-row">
+          <button id="download-zip-btn" class="btn primary small" type="button">⬇ Repo ZIP download</button>
+          <button id="star-btn" class="btn ghost small" type="button">⭐ Star দিন</button>
+          <button id="fork-btn" class="btn ghost small" type="button">🍴 Fork করুন</button>
+        </div>
+        <label class="field"><span>অন্য repo fork করতে চাইলে owner/name</span>
+          <input id="fork-target" type="text" autocapitalize="off" spellcheck="false" placeholder="খালি রাখলে বাছাই করা repo">
+        </label>
+        <details class="help">
+          <summary>🐛 নতুন Issue খুলুন</summary>
+          <label class="field"><span>Title</span><input id="issue-title" type="text"></label>
+          <label class="field"><span>বিস্তারিত</span><textarea id="issue-body" rows="5"></textarea></label>
+          <button id="create-issue-btn" class="btn primary small" type="button">Issue খুলুন</button>
+        </details>
+        <details class="help">
+          <summary>👥 Collaborator যোগ করুন</summary>
+          <label class="field"><span>GitHub username</span>
+            <input id="collab-user" type="text" autocapitalize="off" spellcheck="false">
+          </label>
+          <label class="field"><span>Permission</span>
+            <select id="collab-permission">
+              <option value="push">push (লিখতে পারবে)</option>
+              <option value="pull">pull (শুধু দেখবে)</option>
+              <option value="admin">admin (সব পারবে)</option>
+            </select>
+          </label>
+          <button id="add-collab-btn" class="btn primary small" type="button">যোগ করুন</button>
+        </details>
+        <p id="more-status" class="msg hidden"></p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">🦂 বিচ্ছু ZIP Upload · Author <strong>𝕸𝖎𝖑𝖔𝖓</strong> (MD Milon Sarkar) · BD BOT TEAM · v3.0</footer>
+</main>
+
+<div id="confirm-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+  <div class="modal">
+    <h3 id="confirm-title">নিশ্চিত তো?</h3>
+    <p id="confirm-text" class="muted"></p>
+    <div class="row">
+      <button id="confirm-no" class="btn ghost" type="button">না, থাক</button>
+      <button id="confirm-yes" class="btn danger" type="button">হ্যাঁ, করুন</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js?v=3"></script>
+</body>
+</html>
